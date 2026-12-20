@@ -293,9 +293,9 @@
   <div class="modal-backdrop" id="adModal">
     <div class="modal">
       <div style="font-size:1.15rem;font-weight:800;margin-bottom:4px;">Sponsored Ad Unlock</div>
-      <div style="color:var(--muted);font-size:0.85rem;">Stay on this screen until the timer finishes to earn 1 gender-filtered chat.</div>
+      <div style="color:var(--muted);font-size:0.85rem;">Open the sponsor ad and wait for the timer to earn 1 gender-filtered chat.</div>
       <div class="ad-slot" id="adSlotContainer">
-        Ad Network Slot — Paste your approved AdSense / Adsterra / Monetag script here.
+        Ad Network Slot — Configure AD_DIRECT_LINK or paste your approved ad script.
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <span id="adTimerText" style="font-size:0.88rem;color:#7dd3fc;font-weight:700;">Please wait 5s...</span>
@@ -325,7 +325,11 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, push, get, remove, onValue, onChildAdded, onDisconnect, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import {
+      getDatabase, ref, set, push, get, remove,
+      onValue, onChildAdded, onDisconnect, off,
+      runTransaction, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD2irQVyMCi-csHq6JaxMgjz57iJMVejiU",
@@ -338,11 +342,13 @@
       measurementId: "G-CXVMDYHPRH"
     };
 
+    // Put your approved Adsterra / Monetag Direct Link here (optional for testing)
+    const AD_DIRECT_LINK = "";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
     const uid = "u_" + Math.random().toString(36).slice(2, 10);
-    const PASS_STORAGE_KEY = "pulsechat_gender_passes_v1";
     const AGE_STORAGE_KEY = "pulsechat_age_verified_v1";
 
     let prefGender = "any";
@@ -350,6 +356,8 @@
     let matchRef = null, roomActiveRef = null, msgsRef = null, typingRef = null;
     let typingTimeout = null;
     let adInterval = null;
+    let currentPasses = 0;
+    let adClickedInSession = false;
 
     const screens = {
       home: document.getElementById("homeScreen"),
@@ -378,26 +386,40 @@
     };
     checkAgeGate();
 
-    // --- Passes (10 BDT = 1 chat, 1 Ad = 1 chat) ---
-    function getPasses() {
-      return Math.max(0, Number(localStorage.getItem(PASS_STORAGE_KEY) || "0"));
-    }
-    function setPasses(n) {
-      localStorage.setItem(PASS_STORAGE_KEY, String(Math.max(0, n)));
-      renderPasses();
-    }
-    function renderPasses() {
-      document.getElementById("creditsBadge").textContent = `Gender passes: ${getPasses()}`;
-    }
-    renderPasses();
+    // --- Firebase-Synced Passes & Ad Event Logs ---
+    const passRef = ref(db, `passes/${uid}`);
+    onValue(passRef, (snap) => {
+      currentPasses = snap.exists() ? Number(snap.val()) || 0 : 0;
+      document.getElementById("creditsBadge").textContent = `Gender passes: ${currentPasses}`;
+    });
 
-    document.getElementById("unlockPassBtn").onclick = () => {
+    async function logAdEvent(eventName, extra = {}) {
+      const logRef = push(ref(db, `adLogs/${uid}`));
+      await set(logRef, {
+        event: eventName,
+        uid,
+        prefGender,
+        timestamp: Date.now(),
+        serverTime: serverTimestamp(),
+        ...extra
+      }).catch(() => {});
+    }
+
+    async function addPasses(delta) {
+      await runTransaction(passRef, (curr) => {
+        const next = (Number(curr) || 0) + delta;
+        return next < 0 ? 0 : next;
+      });
+    }
+
+    document.getElementById("unlockPassBtn").onclick = async () => {
       const refCode = document.getElementById("txRefInput").value.trim();
       if (refCode.length < 3) {
-        alert("Enter a payment/reference code (e.g. TX102) to activate the demo pass.");
+        alert("Enter a payment/reference code (e.g. TX102) to activate the pass.");
         return;
       }
-      setPasses(getPasses() + 1);
+      await addPasses(1);
+      await logAdEvent("payment_ref_claimed", { refCode });
       document.getElementById("txRefInput").value = "";
       alert("1 gender-filtered chat unlocked via 10 BDT payment reference.");
     };
@@ -411,8 +433,32 @@
       if (adInterval) { clearInterval(adInterval); adInterval = null; }
     }
 
-    document.getElementById("openAdBtn").onclick = () => {
+    function mountAdSlot() {
+      const slot = document.getElementById("adSlotContainer");
+      slot.innerHTML = "";
+      adClickedInSession = false;
+
+      if (AD_DIRECT_LINK) {
+        const a = document.createElement("a");
+        a.href = `${AD_DIRECT_LINK}${AD_DIRECT_LINK.includes("?") ? "&" : "?"}subid=${encodeURIComponent(uid)}`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "Open Sponsor Ad";
+        a.style.cssText = "display:inline-block;padding:10px 16px;border-radius:10px;background:#38bdf8;color:#04101f;font-weight:800;text-decoration:none;";
+        a.addEventListener("click", () => {
+          adClickedInSession = true;
+          logAdEvent("ad_clicked", { url: AD_DIRECT_LINK });
+        });
+        slot.appendChild(a);
+      } else {
+        slot.textContent = "Ad Network Slot — Set AD_DIRECT_LINK or paste your approved ad script.";
+      }
+    }
+
+    document.getElementById("openAdBtn").onclick = async () => {
       stopAdTimer();
+      mountAdSlot();
+      await logAdEvent("ad_opened");
       let left = 5;
       claimAdRewardBtn.disabled = true;
       adTimerText.textContent = `Please wait ${left}s...`;
@@ -435,9 +481,10 @@
       adModal.classList.remove("open");
     };
 
-    claimAdRewardBtn.onclick = () => {
+    claimAdRewardBtn.onclick = async () => {
       stopAdTimer();
-      setPasses(getPasses() + 1);
+      await addPasses(1);
+      await logAdEvent("ad_claimed", { clicked: adClickedInSession });
       adModal.classList.remove("open");
       alert("1 gender-filtered chat unlocked after watching the ad.");
     };
@@ -530,7 +577,7 @@
       }
       const me = getFilters();
       const needsPass = prefGender !== "any";
-      if (needsPass && getPasses() <= 0) {
+      if (needsPass && currentPasses <= 0) {
         document.getElementById("payBox").classList.add("show");
         alert("Male/Female filter requires 10 BDT pass or 1 Ad (1 chat).");
         return;
@@ -556,7 +603,7 @@
       }
 
       if (peerId) {
-        if (needsPass) setPasses(getPasses() - 1);
+        if (needsPass) await addPasses(-1);
         const newRoom = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         await remove(ref(db, `queue/${peerId}`));
         await set(ref(db, `rooms/${newRoom}`), {
@@ -581,7 +628,7 @@
         onValue(matchRef, async (s) => {
           if (s.exists()) {
             const foundRoom = s.val();
-            if (needsPass) setPasses(getPasses() - 1);
+            if (needsPass) await addPasses(-1);
             await remove(ref(db, `matches/${uid}`));
             off(matchRef);
             matchRef = null;
