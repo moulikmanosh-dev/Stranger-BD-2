@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PulseChat — Stranger Chat</title>
+  <!-- Optional: Paste your approved Ad Network head script below -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -295,7 +296,7 @@
       <div style="font-size:1.15rem;font-weight:800;margin-bottom:4px;">Sponsored Ad Unlock</div>
       <div style="color:var(--muted);font-size:0.85rem;">Open the sponsor ad and wait for the timer to earn 1 gender-filtered chat.</div>
       <div class="ad-slot" id="adSlotContainer">
-        Ad Network Slot — Configure AD_DIRECT_LINK or paste your approved ad script.
+        Ad Network Slot — Add your AD_DIRECT_LINK in the script below.
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <span id="adTimerText" style="font-size:0.88rem;color:#7dd3fc;font-weight:700;">Please wait 5s...</span>
@@ -342,8 +343,8 @@
       measurementId: "G-CXVMDYHPRH"
     };
 
-    // Put your approved Adsterra / Monetag Direct Link here (optional for testing)
-    const AD_DIRECT_LINK = "";
+    // Replace with your approved Adsterra / Monetag Direct Link
+    const AD_DIRECT_LINK = "https://YOUR_APPROVED_AD_DIRECT_LINK";
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -438,7 +439,8 @@
       slot.innerHTML = "";
       adClickedInSession = false;
 
-      if (AD_DIRECT_LINK) {
+      const hasRealLink = AD_DIRECT_LINK && !AD_DIRECT_LINK.includes("YOUR_APPROVED_AD_DIRECT_LINK");
+      if (hasRealLink) {
         const a = document.createElement("a");
         a.href = `${AD_DIRECT_LINK}${AD_DIRECT_LINK.includes("?") ? "&" : "?"}subid=${encodeURIComponent(uid)}`;
         a.target = "_blank";
@@ -451,7 +453,7 @@
         });
         slot.appendChild(a);
       } else {
-        slot.textContent = "Ad Network Slot — Set AD_DIRECT_LINK or paste your approved ad script.";
+        slot.textContent = "Replace AD_DIRECT_LINK in the script with your approved ad link.";
       }
     }
 
