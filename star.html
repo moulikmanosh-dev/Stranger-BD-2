@@ -141,6 +141,13 @@
     }
     .pay-box.show { display: block; }
     .pay-row { display: flex; gap: 8px; margin-top: 10px; }
+    .adsense-box {
+      margin-top: 16px; padding: 12px; border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55); border: 1px dashed rgba(148, 163, 184, 0.28);
+      text-align: center; min-height: 84px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .adsense-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
     .spinner {
       width: 44px; height: 44px; border-radius: 50%;
       border: 3px solid rgba(148, 163, 184, 0.2); border-top-color: var(--accent);
@@ -154,7 +161,7 @@
     .peer-meta { font-size: 0.8rem; color: var(--muted); }
     .chat-actions { display: flex; gap: 6px; }
     #messages {
-      height: 330px; overflow-y: auto; padding: 14px; margin: 12px 0;
+      height: 310px; overflow-y: auto; padding: 14px; margin: 12px 0;
       border-radius: 16px; background: rgba(2, 6, 23, 0.55); border: 1px solid var(--border);
       display: flex; flex-direction: column; gap: 9px;
     }
@@ -213,7 +220,7 @@
         <input type="number" id="myAge" min="18" max="99" value="21" placeholder="Your age (18+)" />
       </div>
 
-      <div class="field-lbl"><span>Looking for (Gender)</span><span style="color:var(--muted);">Any is free · 10 BDT = 1 · 1 Ad = 1</span></div>
+      <div class="field-lbl"><span>Looking for (Gender)</span><span style="color:var(--muted);">Any is free · 10 BDT = 1 · Ad pass</span></div>
       <div class="seg" id="prefGenderGroup">
         <button type="button" class="seg-btn active" data-val="any">Any (Free)</button>
         <button type="button" class="seg-btn" data-val="male">Male (Paid/Ad)</button>
@@ -221,12 +228,12 @@
       </div>
 
       <div class="pay-box" id="payBox">
-        <div><strong>Gender filter pass:</strong> Pay 10 BDT <em>or</em> watch 1 ad for <strong>1 chat</strong>.</div>
+        <div><strong>Gender filter pass:</strong> Pay 10 BDT <em>or</em> watch 1 sponsor ad for <strong>1 chat</strong>.</div>
         <div class="pay-row">
           <input type="text" id="txRefInput" placeholder="Demo / bKash / Nagad ref (e.g. TX102)" />
           <button type="button" class="btn-ghost" id="unlockPassBtn" style="background:#fbbf24;color:#0f172a;white-space:nowrap;">10 BDT (1 Chat)</button>
         </div>
-        <button type="button" class="btn-ad" id="openAdBtn">Watch 1 Ad to Unlock 1 Chat</button>
+        <button type="button" class="btn-ad" id="openAdBtn">Watch 1 Sponsor Ad to Unlock 1 Chat</button>
       </div>
 
       <div class="field-lbl"><span>Age filter (Min – Max)</span></div>
@@ -250,6 +257,18 @@
 
       <div style="margin-top:18px;">
         <button class="btn-primary" id="startBtn">Start Chatting</button>
+      </div>
+
+      <!-- Google AdSense Display Slot (Home) -->
+      <div class="adsense-box" id="homeAdSenseSlot">
+        <div class="adsense-label">Google AdSense</div>
+        <ins class="adsbygoogle"
+             style="display:block;width:100%;"
+             data-ad-client=""
+             data-ad-slot=""
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <span id="homeAdPlaceholder" style="font-size:0.78rem;color:var(--muted);">Add ADSENSE_CLIENT_ID &amp; ADSENSE_HOME_SLOT to render ads.</span>
       </div>
     </section>
 
@@ -286,16 +305,28 @@
         <button class="btn-primary" id="afterNextBtn" style="margin-top:0;">Next Stranger</button>
         <button class="btn-ghost" id="afterHomeBtn">Back to Home</button>
       </div>
+
+      <!-- Google AdSense Display Slot (Chat) -->
+      <div class="adsense-box" id="chatAdSenseSlot" style="min-height:64px;margin-top:12px;">
+        <div class="adsense-label">Google AdSense</div>
+        <ins class="adsbygoogle"
+             style="display:block;width:100%;"
+             data-ad-client=""
+             data-ad-slot=""
+             data-ad-format="horizontal"
+             data-full-width-responsive="true"></ins>
+        <span id="chatAdPlaceholder" style="font-size:0.76rem;color:var(--muted);">Chat banner slot (policy-safe display ad).</span>
+      </div>
     </section>
   </div>
 
-  <!-- AD UNLOCK MODAL -->
+  <!-- AD UNLOCK MODAL (Non-AdSense sponsor / direct link) -->
   <div class="modal-backdrop" id="adModal">
     <div class="modal">
       <div style="font-size:1.15rem;font-weight:800;margin-bottom:4px;">Sponsored Ad Unlock</div>
       <div style="color:var(--muted);font-size:0.85rem;">Open the sponsor ad and wait for the timer to earn 1 gender-filtered chat.</div>
       <div class="ad-slot" id="adSlotContainer">
-        Ad Network Slot — Configure AD_DIRECT_LINK or paste your approved ad script.
+        Sponsor / Direct Link Slot — Set AD_DIRECT_LINK in the script.
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <span id="adTimerText" style="font-size:0.88rem;color:#7dd3fc;font-weight:700;">Please wait 5s...</span>
@@ -342,376 +373,17 @@
       measurementId: "G-CXVMDYHPRH"
     };
 
-    // Put your approved Adsterra / Monetag Direct Link here (optional for testing)
+    // --- Google AdSense Config (Display ads only; do NOT tie AdSense to pass unlocks) ---
+    const ADSENSE_CLIENT_ID = ""; // e.g. "ca-pub-1234567890123456"
+    const ADSENSE_HOME_SLOT = ""; // e.g. "1111111111"
+    const ADSENSE_CHAT_SLOT = ""; // e.g. "2222222222"
+
+    // --- Non-AdSense sponsor / direct link for pass unlock ---
     const AD_DIRECT_LINK = "";
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    const uid = "u_" + Math.random().toString(36).slice(2, 10);
-    const AGE_STORAGE_KEY = "pulsechat_age_verified_v1";
-
-    let prefGender = "any";
-    let roomId = null;
-    let matchRef = null, roomActiveRef = null, msgsRef = null, typingRef = null;
-    let typingTimeout = null;
-    let adInterval = null;
-    let currentPasses = 0;
-    let adClickedInSession = false;
-
-    const screens = {
-      home: document.getElementById("homeScreen"),
-      match: document.getElementById("matchScreen"),
-      chat: document.getElementById("chatScreen")
-    };
-    const showScreen = (name) => Object.entries(screens).forEach(([k, el]) => el.classList.toggle("active", k === name));
-
-    // --- 18+ Gate ---
-    const ageModal = document.getElementById("ageModal");
-    function checkAgeGate() {
-      if (localStorage.getItem(AGE_STORAGE_KEY) !== "true") ageModal.classList.add("open");
-    }
-    document.getElementById("verifyAgeBtn").onclick = () => {
-      const year = Number(document.getElementById("birthYearInput").value);
-      const age = new Date().getFullYear() - year;
-      if (!year || age < 18) {
-        document.getElementById("underageMsg").classList.add("show");
-        return;
-      }
-      localStorage.setItem(AGE_STORAGE_KEY, "true");
-      const clampedAge = Math.min(99, Math.max(18, age));
-      document.getElementById("myAge").value = clampedAge;
-      document.getElementById("ageDisplay").textContent = `Age: ${clampedAge}`;
-      ageModal.classList.remove("open");
-    };
-    checkAgeGate();
-
-    // --- Firebase-Synced Passes & Ad Event Logs ---
-    const passRef = ref(db, `passes/${uid}`);
-    onValue(passRef, (snap) => {
-      currentPasses = snap.exists() ? Number(snap.val()) || 0 : 0;
-      document.getElementById("creditsBadge").textContent = `Gender passes: ${currentPasses}`;
-    });
-
-    async function logAdEvent(eventName, extra = {}) {
-      const logRef = push(ref(db, `adLogs/${uid}`));
-      await set(logRef, {
-        event: eventName,
-        uid,
-        prefGender,
-        timestamp: Date.now(),
-        serverTime: serverTimestamp(),
-        ...extra
-      }).catch(() => {});
-    }
-
-    async function addPasses(delta) {
-      await runTransaction(passRef, (curr) => {
-        const next = (Number(curr) || 0) + delta;
-        return next < 0 ? 0 : next;
-      });
-    }
-
-    document.getElementById("unlockPassBtn").onclick = async () => {
-      const refCode = document.getElementById("txRefInput").value.trim();
-      if (refCode.length < 3) {
-        alert("Enter a payment/reference code (e.g. TX102) to activate the pass.");
-        return;
-      }
-      await addPasses(1);
-      await logAdEvent("payment_ref_claimed", { refCode });
-      document.getElementById("txRefInput").value = "";
-      alert("1 gender-filtered chat unlocked via 10 BDT payment reference.");
-    };
-
-    // --- Ad Unlock Modal ---
-    const adModal = document.getElementById("adModal");
-    const adTimerText = document.getElementById("adTimerText");
-    const claimAdRewardBtn = document.getElementById("claimAdRewardBtn");
-
-    function stopAdTimer() {
-      if (adInterval) { clearInterval(adInterval); adInterval = null; }
-    }
-
-    function mountAdSlot() {
-      const slot = document.getElementById("adSlotContainer");
-      slot.innerHTML = "";
-      adClickedInSession = false;
-
-      if (AD_DIRECT_LINK) {
-        const a = document.createElement("a");
-        a.href = `${AD_DIRECT_LINK}${AD_DIRECT_LINK.includes("?") ? "&" : "?"}subid=${encodeURIComponent(uid)}`;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.textContent = "Open Sponsor Ad";
-        a.style.cssText = "display:inline-block;padding:10px 16px;border-radius:10px;background:#38bdf8;color:#04101f;font-weight:800;text-decoration:none;";
-        a.addEventListener("click", () => {
-          adClickedInSession = true;
-          logAdEvent("ad_clicked", { url: AD_DIRECT_LINK });
-        });
-        slot.appendChild(a);
-      } else {
-        slot.textContent = "Ad Network Slot — Set AD_DIRECT_LINK or paste your approved ad script.";
-      }
-    }
-
-    document.getElementById("openAdBtn").onclick = async () => {
-      stopAdTimer();
-      mountAdSlot();
-      await logAdEvent("ad_opened");
-      let left = 5;
-      claimAdRewardBtn.disabled = true;
-      adTimerText.textContent = `Please wait ${left}s...`;
-      adModal.classList.add("open");
-
-      adInterval = setInterval(() => {
-        left -= 1;
-        if (left > 0) {
-          adTimerText.textContent = `Please wait ${left}s...`;
-        } else {
-          stopAdTimer();
-          adTimerText.textContent = "Ad complete!";
-          claimAdRewardBtn.disabled = false;
-        }
-      }, 1000);
-    };
-
-    document.getElementById("closeAdBtn").onclick = () => {
-      stopAdTimer();
-      adModal.classList.remove("open");
-    };
-
-    claimAdRewardBtn.onclick = async () => {
-      stopAdTimer();
-      await addPasses(1);
-      await logAdEvent("ad_claimed", { clicked: adClickedInSession });
-      adModal.classList.remove("open");
-      alert("1 gender-filtered chat unlocked after watching the ad.");
-    };
-
-    // --- Controls ---
-    const myAgeInput = document.getElementById("myAge");
-    myAgeInput.addEventListener("input", () => {
-      const v = Math.max(18, Number(myAgeInput.value) || 18);
-      document.getElementById("ageDisplay").textContent = `Age: ${v}`;
-    });
-
-    document.querySelectorAll("#prefGenderGroup .seg-btn").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll("#prefGenderGroup .seg-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        prefGender = btn.dataset.val;
-        document.getElementById("payBox").classList.toggle("show", prefGender !== "any");
-      };
-    });
-
-    // --- Presence ---
-    const myPresenceRef = ref(db, `presence/${uid}`);
-    async function syncPresence() {
-      const gender = document.getElementById("myGender").value;
-      const age = Math.max(18, Number(myAgeInput.value) || 18);
-      const country = document.getElementById("countryFilter").value;
-      const region = document.getElementById("regionFilter").value.trim().toLowerCase();
-      await set(myPresenceRef, { gender, age, country, region, lastSeen: Date.now() }).catch(() => {});
-      onDisconnect(myPresenceRef).remove();
-    }
-    onValue(ref(db, ".info/connected"), (s) => { if (s.val() === true) syncPresence(); });
-    document.getElementById("myGender").addEventListener("change", syncPresence);
-
-    onValue(ref(db, "presence"), (snap) => {
-      const total = snap.exists() ? Object.keys(snap.val()).length : 0;
-      document.getElementById("onlineBadge").textContent = `${total} online`;
-      document.getElementById("statTotal").textContent = total;
-    });
-
-    // --- Matching ---
-    function getFilters() {
-      const myGender = document.getElementById("myGender").value;
-      const myAge = Math.max(18, Number(myAgeInput.value) || 18);
-      const minAge = Math.max(18, Number(document.getElementById("minAge").value) || 18);
-      const maxAge = Math.max(minAge, Number(document.getElementById("maxAge").value) || 99);
-      const country = document.getElementById("countryFilter").value;
-      const region = document.getElementById("regionFilter").value.trim().toLowerCase();
-      return { myGender, myAge, minAge, maxAge, country, region };
-    }
-
-    function isMatch(me, them) {
-      if (!them) return false;
-      const genderOk = (prefGender === "any" || prefGender === them.gender) &&
-                       (them.prefGender === "any" || them.prefGender === me.myGender);
-      const ageOk = (them.age >= me.minAge && them.age <= me.maxAge) &&
-                    (me.myAge >= (them.minAge || 18) && me.myAge <= (them.maxAge || 99));
-      const countryOk = (me.country === "ANY" || them.country === "ANY" || me.country === them.country);
-      const regionOk = !me.region || !them.region || them.region.includes(me.region);
-      return genderOk && ageOk && countryOk && regionOk;
-    }
-
-    async function setTyping(isTyping) {
-      if (!roomId) return;
-      await set(ref(db, `rooms/${roomId}/typing/${uid}`), isTyping).catch(() => {});
-    }
-
-    async function cleanup(markEnded = false) {
-      if (matchRef) { off(matchRef); matchRef = null; }
-      if (roomActiveRef) { off(roomActiveRef); roomActiveRef = null; }
-      if (msgsRef) { off(msgsRef); msgsRef = null; }
-      if (typingRef) { off(typingRef); typingRef = null; }
-      await setTyping(false);
-      await remove(ref(db, `queue/${uid}`)).catch(() => {});
-      if (roomId && markEnded) {
-        await set(ref(db, `rooms/${roomId}/active`), false).catch(() => {});
-      }
-      roomId = null;
-      document.getElementById("typingIndicator").textContent = "";
-    }
-
-    async function goHome() {
-      await cleanup(true);
-      showScreen("home");
-    }
-
-    async function startChat() {
-      if (localStorage.getItem(AGE_STORAGE_KEY) !== "true") {
-        checkAgeGate();
-        return;
-      }
-      const me = getFilters();
-      const needsPass = prefGender !== "any";
-      if (needsPass && currentPasses <= 0) {
-        document.getElementById("payBox").classList.add("show");
-        alert("Male/Female filter requires 10 BDT pass or 1 Ad (1 chat).");
-        return;
-      }
-
-      await cleanup(true);
-      await syncPresence();
-      showScreen("match");
-      document.getElementById("messages").innerHTML = "";
-      document.getElementById("composer").style.display = "flex";
-      document.getElementById("endedBar").style.display = "none";
-
-      const snap = await get(ref(db, "queue"));
-      let peerId = null, peerData = null;
-      if (snap.exists()) {
-        for (const [id, info] of Object.entries(snap.val())) {
-          if (id !== uid && isMatch(me, info)) {
-            peerId = id;
-            peerData = info;
-            break;
-          }
-        }
-      }
-
-      if (peerId) {
-        if (needsPass) await addPasses(-1);
-        const newRoom = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        await remove(ref(db, `queue/${peerId}`));
-        await set(ref(db, `rooms/${newRoom}`), {
-          active: true,
-          meta: {
-            [uid]: { gender: me.myGender, age: me.myAge, country: me.country, region: me.region },
-            [peerId]: { gender: peerData.gender, age: peerData.age, country: peerData.country, region: peerData.region }
-          }
-        });
-        await set(ref(db, `matches/${peerId}`), newRoom);
-        openRoom(newRoom, peerData);
-      } else {
-        const qRef = ref(db, `queue/${uid}`);
-        await set(qRef, {
-          gender: me.myGender, age: me.myAge, prefGender,
-          minAge: me.minAge, maxAge: me.maxAge,
-          country: me.country, region: me.region, time: Date.now()
-        });
-        onDisconnect(qRef).remove();
-
-        matchRef = ref(db, `matches/${uid}`);
-        onValue(matchRef, async (s) => {
-          if (s.exists()) {
-            const foundRoom = s.val();
-            if (needsPass) await addPasses(-1);
-            await remove(ref(db, `matches/${uid}`));
-            off(matchRef);
-            matchRef = null;
-            const roomSnap = await get(ref(db, `rooms/${foundRoom}/meta`));
-            const meta = roomSnap.exists() ? roomSnap.val() : {};
-            const peerEntry = Object.entries(meta).find(([k]) => k !== uid)?.[1] || null;
-            openRoom(foundRoom, peerEntry);
-          }
-        });
-      }
-    }
-
-    function addMsg(text, cls) {
-      const div = document.createElement("div");
-      div.className = "msg " + cls;
-      div.textContent = text;
-      const box = document.getElementById("messages");
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function openRoom(id, peerMeta) {
-      roomId = id;
-      showScreen("chat");
-      const loc = [peerMeta?.region, peerMeta?.country].filter(Boolean).join(", ") || "Global";
-      document.getElementById("peerTitle").textContent = "Connected to Stranger";
-      document.getElementById("peerMeta").textContent = peerMeta
-        ? `${peerMeta.gender} · ${peerMeta.age}y · ${loc}`
-        : "Anonymous match";
-      addMsg("You are connected. Say hello!", "sys");
-
-      roomActiveRef = ref(db, `rooms/${roomId}/active`);
-      onDisconnect(roomActiveRef).set(false);
-      onValue(roomActiveRef, (s) => {
-        if (s.exists() && s.val() === false) {
-          document.getElementById("composer").style.display = "none";
-          document.getElementById("endedBar").style.display = "grid";
-          document.getElementById("typingIndicator").textContent = "";
-          addMsg("Stranger disconnected.", "sys");
-        }
-      });
-
-      typingRef = ref(db, `rooms/${roomId}/typing`);
-      onValue(typingRef, (s) => {
-        const map = s.exists() ? s.val() : {};
-        const someoneTyping = Object.entries(map).some(([k, v]) => k !== uid && v === true);
-        document.getElementById("typingIndicator").textContent = someoneTyping ? "Stranger is typing..." : "";
-      });
-
-      msgsRef = ref(db, `rooms/${roomId}/messages`);
-      onChildAdded(msgsRef, (s) => {
-        const m = s.val();
-        if (m?.text) addMsg(m.text, m.sender === uid ? "me" : "them");
-      });
-    }
-
-    async function sendMessage() {
-      const inp = document.getElementById("msgInput");
-      const text = inp.value.trim();
-      if (!text || !roomId) return;
-      inp.value = "";
-      await setTyping(false);
-      await push(ref(db, `rooms/${roomId}/messages`), { sender: uid, text, time: Date.now() });
-    }
-
-    const msgInput = document.getElementById("msgInput");
-    msgInput.addEventListener("input", async () => {
-      if (!roomId) return;
-      await setTyping(true);
-      clearTimeout(typingTimeout);
-      typingTimeout = setTimeout(() => setTyping(false), 1600);
-    });
-    msgInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
-
-    document.getElementById("sendBtn").onclick = sendMessage;
-    document.getElementById("startBtn").onclick = startChat;
-    document.getElementById("nextChatBtn").onclick = startChat;
-    document.getElementById("afterNextBtn").onclick = startChat;
-    document.getElementById("cancelMatchBtn").onclick = goHome;
-    document.getElementById("goHomeLogo").onclick = goHome;
-    document.getElementById("goHomeBtn").onclick = goHome;
-    document.getElementById("afterHomeBtn").onclick = goHome;
-    document.getElementById("endChatBtn").onclick = () => cleanup(true);
-  </script>
-</body>
-</html>
+    function initAdSense() {
+      if (!ADSENSE_CLIENT_ID) return;
+      const script = document.createElement("script");
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.src = `
